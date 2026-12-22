@@ -14,6 +14,10 @@ spec:
     metadata:
       labels:
         app: traefik
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "9100"
+        prometheus.io/path: "/metrics"
     spec:
       serviceAccountName: traefik-account
       containers:
@@ -25,6 +29,10 @@ spec:
             - --providers.kubernetescrd
             - --entrypoints.web.address=:80
             - --entrypoints.websecure.address=:443
+            - --entrypoints.metrics.address=:9100
+            - --metrics.prometheus=true
+            - --metrics.prometheus.addServicesLabels=true
+            - --metrics.prometheus.entryPoint=metrics
           ports:
             - name: web
               containerPort: 80
@@ -32,3 +40,5 @@ spec:
               containerPort: 443
             - name: admin
               containerPort: 8080
+            - name: metrics
+              containerPort: 9100

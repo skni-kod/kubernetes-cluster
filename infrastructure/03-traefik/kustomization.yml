@@ -4,6 +4,7 @@ kind: Kustomization
 resources:
   - traefik-deployment.yml
   - traefik-ingressclass.yml
+  - traefik-metrics-service.yml
   - traefik-rbac.yml
   - traefik-service.yml
   - https://raw.githubusercontent.com/traefik/traefik/v3.1/docs/content/reference/dynamic-configuration/kubernetes-crd-definition-v1.yml
