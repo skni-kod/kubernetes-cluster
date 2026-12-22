@@ -1,0 +1,21 @@
+# Kargo UI stays internal (ClusterIP / port-forward only, no public IngressRoute)
+api:
+  service:
+    type: ClusterIP
+  ingress:
+    enabled: false
+  adminAccount:
+    enabled: true
+    # Set passwordHash & tokenSigningKey via SealedSecret/ExternalSecret or Helm overrides before deploying
+  secret:
+    name: kargo-admin-secret
+
+certManager:
+  enabled: true
+
+controller:
+  argocd:
+    integrationEnabled: true
+    namespace: argocd
+  rollouts:
+    integrationEnabled: true
