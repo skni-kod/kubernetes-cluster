@@ -7,4 +7,4 @@ resources:
   - postgres-cluster.yml
 
 commonAnnotations:
-  argocd.argoproj.io/sync-wave: "4"
+  argocd.argoproj.io/sync-wave: "10"
