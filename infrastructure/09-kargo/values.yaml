@@ -1,7 +1,8 @@
-# Kargo UI stays internal (ClusterIP / port-forward only, no public IngressRoute)
+# Kargo UI exposed via NodePort for internal network testing (no public IngressRoute)
 api:
   service:
-    type: ClusterIP
+    type: NodePort
+    nodePort: 30443
   ingress:
     enabled: false
   adminAccount:
