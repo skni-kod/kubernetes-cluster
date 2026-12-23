@@ -14,13 +14,8 @@ spec:
   template:
     metadata:
       name: "{{appName}}-{{env}}"
-      annotations:
-        argocd-image-update.argoproj.io/imageList: "{{imageList}}"
-        argocd-image-update.argoproj.io/write-back-method: git
-        argocd-image-update.argoproj.io/git-branch: main
-        argocd-image-update.argoproj.io/kustomize.image-updates: "true"
     spec:
-      project: default
+      project: staging
       source:
         repoURL: https://github.com/skni-kod/kubernetes-cluster
         targetRevision: main
@@ -34,3 +29,8 @@ spec:
           selfHeal: true
         syncOptions:
           - CreateNamespace=true
+      ignoreDifferences:
+        - group: argoproj.io
+          kind: Rollout
+          jsonPointers:
+            - /spec/replicas

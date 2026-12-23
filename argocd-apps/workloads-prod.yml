@@ -1,0 +1,36 @@
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: workloads-prod
+  namespace: argocd
+spec:
+  generators:
+    - git:
+        repoURL: https://github.com/skni-kod/kubernetes-cluster
+        revision: main
+        files:
+          - path: workloads/*/overlays/prod/config.json
+
+  template:
+    metadata:
+      name: "{{appName}}-{{env}}"
+    spec:
+      project: prod
+      source:
+        repoURL: https://github.com/skni-kod/kubernetes-cluster
+        targetRevision: main
+        path: "workloads/{{appName}}/overlays/{{env}}"
+      destination:
+        namespace: "{{appName}}-{{env}}"
+        server: https://kubernetes.default.svc
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+        syncOptions:
+          - CreateNamespace=true
+      ignoreDifferences:
+        - group: argoproj.io
+          kind: Rollout
+          jsonPointers:
+            - /spec/replicas

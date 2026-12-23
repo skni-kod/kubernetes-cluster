@@ -7,5 +7,23 @@ resources:
   - namespace.yml
   - https://github.com/argoproj/argo-rollouts/releases/download/v1.7.2/install.yaml
 
+patches:
+  - target:
+      kind: Deployment
+      name: argo-rollouts
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: argo-rollouts
+      spec:
+        template:
+          spec:
+            containers:
+              - name: argo-rollouts
+                args:
+                  - --traefik-api-group=traefik.io
+                  - --traefik-api-version=traefik.io/v1alpha1
+
 commonAnnotations:
   argocd.argoproj.io/sync-wave: "8"
