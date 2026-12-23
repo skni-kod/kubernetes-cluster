@@ -8,9 +8,3 @@ resources:
   - services.yml
   - traefik-svc.yml
   - ingressroute.yml
-
-secretGenerator:
-  - name: backend-db-secret
-    literals:
-      - DB_USER=myappuser
-      - DB_PASSWORD=SuperSecretPassword123!
