@@ -1,0 +1,21 @@
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: frontend-ingressroute
+spec:
+  entryPoints:
+    - websecure
+  tls: {}
+  routes:
+    - match: Host(`testapp.k8s.sknikod.com`) && PathPrefix(`/`) && Headers(`X-Canary`, `true`)
+      kind: Rule
+      priority: 100
+      services:
+        - name: frontend-canary-svc
+          port: 80
+    - match: Host(`testapp.k8s.sknikod.com`) && PathPrefix(`/`)
+      kind: Rule
+      priority: 50
+      services:
+        - name: frontend-weighted-router
+          kind: TraefikService

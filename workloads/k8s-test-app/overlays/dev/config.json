@@ -1,0 +1,4 @@
+{
+    "appName": "k8s-test-app",
+    "env": "dev"
+}

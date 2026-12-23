@@ -1,0 +1,23 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AnalysisTemplate
+metadata:
+  name: e2e-smoke-test
+spec:
+  metrics:
+    - name: smoke-test
+      provider:
+        job:
+          spec:
+            backoffLimit: 1
+            template:
+              spec:
+                restartPolicy: Never
+                containers:
+                  - name: smoke
+                    image: curlimages/curl:8.11.1
+                    command: ["sh", "-c"]
+                    args:
+                      - |
+                        set -e
+                        curl -fsS http://backend-canary-svc/health
+                        curl -fsS http://frontend-canary-svc/ >/dev/null

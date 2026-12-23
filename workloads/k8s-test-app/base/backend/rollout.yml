@@ -1,9 +1,8 @@
-apiVersion: apps/v1
-kind: Deployment
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
 metadata:
-  name: backend-deployment
+  name: backend
 spec:
-  replicas: 2
   selector:
     matchLabels:
       app: backend
@@ -76,3 +75,13 @@ spec:
                       operator: In
                       values: ["backend"]
                 topologyKey: kubernetes.io/hostname
+
+  strategy:
+    canary:
+      trafficRouting:
+        traefik:
+          weightedTraefikServiceName: backend-weighted-router
+      stableService: backend-stable-svc
+      canaryService: backend-canary-svc
+      steps:
+        - setWeight: 100

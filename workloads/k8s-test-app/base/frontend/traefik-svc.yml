@@ -1,0 +1,18 @@
+apiVersion: traefik.io/v1alpha1
+kind: TraefikService
+metadata:
+  name: frontend-weighted-router
+spec:
+  weighted:
+    services:
+      - name: frontend-stable-svc
+        weight: 100
+        port: 80
+      - name: frontend-canary-svc
+        weight: 0
+        port: 80
+    sticky:
+      cookie:
+        name: frontend_version_route
+        secure: true
+        httpOnly: true

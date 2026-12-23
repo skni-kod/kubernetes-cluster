@@ -1,0 +1,43 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - ../../base
+
+components:
+  - ../../components/strategy-dev-fast
+  - ../../components/network-isolation
+
+namespace: k8s-test-app-dev
+
+patches:
+  - target:
+      group: traefik.io
+      version: v1alpha1
+      kind: IngressRoute
+      name: backend-ingressroute
+    patch: |-
+      - op: replace
+        path: /spec/routes/0/match
+        value: Host(`dev.testapp.k8s.sknikod.com`) && PathPrefix(`/api`) && Headers(`X-Canary`, `true`)
+      - op: replace
+        path: /spec/routes/1/match
+        value: Host(`dev.testapp.k8s.sknikod.com`) && PathPrefix(`/api`)
+  - target:
+      group: traefik.io
+      version: v1alpha1
+      kind: IngressRoute
+      name: frontend-ingressroute
+    patch: |-
+      - op: replace
+        path: /spec/routes/0/match
+        value: Host(`dev.testapp.k8s.sknikod.com`) && PathPrefix(`/`) && Headers(`X-Canary`, `true`)
+      - op: replace
+        path: /spec/routes/1/match
+        value: Host(`dev.testapp.k8s.sknikod.com`) && PathPrefix(`/`)
+
+images:
+  - name: ghcr.io/skni-kod/k8s-test-app-frontend
+    newTag: sha-9316cd37452d602ac1a308378c2a13a063f0f4a9
+  - name: ghcr.io/skni-kod/k8s-test-app-backend
+    newTag: sha-b67f7fca47286c59333c4f3b2499a62b046ec1c5

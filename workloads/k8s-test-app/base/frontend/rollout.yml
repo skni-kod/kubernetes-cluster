@@ -1,9 +1,10 @@
-apiVersion: apps/v1
-kind: Deployment
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
 metadata:
-  name: frontend-deployment
+  name: frontend
 spec:
   replicas: 2
+  revisionHistoryLimit: 2
   selector:
     matchLabels:
       app: frontend
@@ -43,3 +44,13 @@ spec:
                       values:
                         - frontend
                 topologyKey: kubernetes.io/hostname
+
+  strategy:
+    canary:
+      trafficRouting:
+        traefik:
+          weightedTraefikServiceName: frontend-weighted-router
+      stableService: frontend-stable-svc
+      canaryService: frontend-canary-svc
+      steps:
+        - setWeight: 100
