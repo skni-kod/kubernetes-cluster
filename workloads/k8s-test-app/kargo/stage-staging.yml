@@ -62,10 +62,8 @@ spec:
             path: ./src/workloads/k8s-test-app/overlays/staging
             images:
               - image: ${{ vars.frontendRepo }}
-                tag: ${{ imageFrom(vars.frontendRepo).Tag }}
                 digest: ${{ imageFrom(vars.frontendRepo).Digest }}
               - image: ${{ vars.backendRepo }}
-                tag: ${{ imageFrom(vars.backendRepo).Tag }}
                 digest: ${{ imageFrom(vars.backendRepo).Digest }}
         - uses: git-commit
           as: commit
