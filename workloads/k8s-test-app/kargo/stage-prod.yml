@@ -1,0 +1,67 @@
+apiVersion: kargo.akuity.io/v1alpha1
+kind: Stage
+metadata:
+  name: prod
+  namespace: k8s-test-app
+spec:
+  requestedFreight:
+    - origin:
+        kind: Warehouse
+        name: k8s-test-app
+      sources:
+        stages:
+          - staging
+  promotionTemplate:
+    spec:
+      vars:
+        - name: gitRepo
+          value: https://github.com/skni-kod/kubernetes-cluster.git
+        - name: targetBranch
+          value: main
+        - name: frontendRepo
+          value: ghcr.io/skni-kod/k8s-test-app-frontend
+        - name: backendRepo
+          value: ghcr.io/skni-kod/k8s-test-app-backend
+      steps:
+        - uses: git-clone
+          config:
+            repoURL: ${{ vars.gitRepo }}
+            checkout:
+              - branch: ${{ vars.targetBranch }}
+                path: ./src
+        - uses: kustomize-set-image
+          config:
+            path: ./src/workloads/k8s-test-app/overlays/prod
+            images:
+              - image: ${{ vars.frontendRepo }}
+                tag: ${{ imageFrom(vars.frontendRepo).Tag }}
+                digest: ${{ imageFrom(vars.frontendRepo).Digest }}
+              - image: ${{ vars.backendRepo }}
+                tag: ${{ imageFrom(vars.backendRepo).Tag }}
+                digest: ${{ imageFrom(vars.backendRepo).Digest }}
+        - uses: git-commit
+          as: commit
+          config:
+            path: ./src
+            message: "chore(k8s-test-app): promote to prod (${{ imageFrom(vars.backendRepo).Tag }})"
+        - uses: git-open-pr
+          as: open-pr
+          config:
+            repoURL: ${{ vars.gitRepo }}
+            path: ./src
+            createTargetBranch: true
+            targetBranch: ${{ vars.targetBranch }}
+            title: "Promote k8s-test-app (${{ imageFrom(vars.backendRepo).Tag }}) to prod"
+            description: "Automated promotion PR created by Kargo Stage: prod"
+        - uses: git-wait-for-pr
+          as: wait-pr
+          config:
+            repoURL: ${{ vars.gitRepo }}
+            prNumber: ${{ outputs['open-pr'].prNumber }}
+        - uses: argocd-update
+          config:
+            apps:
+              - name: k8s-test-app-prod
+                sources:
+                  - repoURL: ${{ vars.gitRepo }}
+                    desiredRevision: ${{ outputs['wait-pr'].commit }}

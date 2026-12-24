@@ -1,0 +1,29 @@
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: kargo-pipelines
+  namespace: argocd
+spec:
+  goTemplate: true
+  generators:
+    - git:
+        repoURL: https://github.com/skni-kod/kubernetes-cluster
+        revision: main
+        directories:
+          - path: workloads/*/kargo
+  template:
+    metadata:
+      name: "{{index .path.segments 1}}-kargo"
+    spec:
+      project: infra
+      source:
+        repoURL: https://github.com/skni-kod/kubernetes-cluster
+        targetRevision: main
+        path: "{{.path.path}}"
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: "{{index .path.segments 1}}"
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true

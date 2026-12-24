@@ -1,0 +1,17 @@
+apiVersion: kargo.akuity.io/v1alpha1
+kind: Warehouse
+metadata:
+  name: k8s-test-app
+  namespace: k8s-test-app
+spec:
+  freightCreationPolicy: Automatic
+  interval: 5m0s
+  subscriptions:
+    - image:
+        repoURL: ghcr.io/skni-kod/k8s-test-app-frontend
+        imageSelectionStrategy: NewestBuild
+        allowTags: ^sha-[0-9a-f]{40}$
+    - image:
+        repoURL: ghcr.io/skni-kod/k8s-test-app-backend
+        imageSelectionStrategy: NewestBuild
+        allowTags: ^sha-[0-9a-f]{40}$

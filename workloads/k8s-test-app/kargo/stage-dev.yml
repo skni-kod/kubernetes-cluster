@@ -1,0 +1,57 @@
+apiVersion: kargo.akuity.io/v1alpha1
+kind: Stage
+metadata:
+  name: dev
+  namespace: k8s-test-app
+spec:
+  requestedFreight:
+    - origin:
+        kind: Warehouse
+        name: k8s-test-app
+      sources:
+        direct: true
+  promotionTemplate:
+    spec:
+      vars:
+        - name: gitRepo
+          value: https://github.com/skni-kod/kubernetes-cluster.git
+        - name: targetBranch
+          value: main
+        - name: frontendRepo
+          value: ghcr.io/skni-kod/k8s-test-app-frontend
+        - name: backendRepo
+          value: ghcr.io/skni-kod/k8s-test-app-backend
+      steps:
+        - uses: git-clone
+          config:
+            repoURL: ${{ vars.gitRepo }}
+            checkout:
+              - branch: ${{ vars.targetBranch }}
+                path: ./src
+        - uses: kustomize-set-image
+          config:
+            path: ./src/workloads/k8s-test-app/overlays/dev
+            images:
+              - image: ${{ vars.frontendRepo }}
+                tag: ${{ imageFrom(vars.frontendRepo).Tag }}
+                digest: ${{ imageFrom(vars.frontendRepo).Digest }}
+              - image: ${{ vars.backendRepo }}
+                tag: ${{ imageFrom(vars.backendRepo).Tag }}
+                digest: ${{ imageFrom(vars.backendRepo).Digest }}
+        - uses: git-commit
+          as: commit
+          config:
+            path: ./src
+            message: "chore(k8s-test-app): promote to dev (${{ imageFrom(vars.backendRepo).Tag }})"
+        - uses: git-push
+          as: push
+          config:
+            path: ./src
+            targetBranch: ${{ vars.targetBranch }}
+        - uses: argocd-update
+          config:
+            apps:
+              - name: k8s-test-app-dev
+                sources:
+                  - repoURL: ${{ vars.gitRepo }}
+                    desiredRevision: ${{ outputs.push.commit }}
