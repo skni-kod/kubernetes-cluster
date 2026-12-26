@@ -42,15 +42,18 @@ spec:
           config:
             path: ./src
             message: "chore(k8s-test-app): promote to prod (${{ imageFrom(vars.backendRepo).Tag }})"
+        - uses: git-push
+          as: push
+          config:
+            path: ./src
+            generateTargetBranch: true
         - uses: git-open-pr
           as: open-pr
           config:
             repoURL: ${{ vars.gitRepo }}
-            path: ./src
-            createTargetBranch: true
+            sourceBranch: ${{ outputs.push.branch }}
             targetBranch: ${{ vars.targetBranch }}
             title: "Promote k8s-test-app (${{ imageFrom(vars.backendRepo).Tag }}) to prod"
-            description: "Automated promotion PR created by Kargo Stage: prod"
         - uses: git-wait-for-pr
           as: wait-pr
           config:

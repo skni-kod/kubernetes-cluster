@@ -1,0 +1,137 @@
+name: Promote to Staging (Kargo)
+
+on:
+  workflow_dispatch:
+    inputs:
+      project:
+        description: "Nazwa projektu Kargo"
+        required: true
+        default: "k8s-test-app"
+        type: choice
+        options:
+          - k8s-test-app
+      freight_id:
+        description: "ID lub alias Freight (puste = najnowszy zweryfikowany na dev)"
+        required: false
+        default: ""
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: kargo-promote-${{ inputs.project }}-staging
+  cancel-in-progress: false
+
+jobs:
+  promote:
+    runs-on: self-hosted
+    environment: staging
+    timeout-minutes: 15
+    env:
+      KARGO_VERSION: v1.2.3
+      KARGO_SERVER_URL: ${{ vars.KARGO_SERVER_URL }}
+      KARGO_INSECURE_SKIP_TLS_VERIFY: true
+      PROJECT: ${{ inputs.project }}
+      INPUT_FREIGHT: ${{ inputs.freight_id }}
+    steps:
+      - name: Configure Kargo environment
+        shell: bash
+        run: |
+          echo "XDG_CONFIG_HOME=${RUNNER_TEMP}/kargo-config" >> "$GITHUB_ENV"
+          mkdir -p "${RUNNER_TEMP}/kargo-config"
+
+      - name: Install Kargo CLI (${{ env.KARGO_VERSION }})
+        shell: bash
+        run: |
+          set -euo pipefail
+          BIN_DIR="${RUNNER_TEMP}/bin"
+          mkdir -p "$BIN_DIR"
+          curl -fsSL -o "${BIN_DIR}/kargo" \
+            "https://github.com/akuity/kargo/releases/download/${KARGO_VERSION}/kargo-linux-amd64"
+          chmod +x "${BIN_DIR}/kargo"
+          echo "$BIN_DIR" >> "$GITHUB_PATH"
+          "${BIN_DIR}/kargo" version
+
+      - name: Login to Kargo
+        shell: bash
+        env:
+          KARGO_ADMIN_PASSWORD: ${{ secrets.KARGO_ADMIN_PASSWORD }}
+        run: |
+          set -euo pipefail
+          kargo login "${KARGO_SERVER_URL}" \
+            --admin \
+            --password "${KARGO_ADMIN_PASSWORD}" \
+            --insecure-skip-tls-verify # TODO: add certificate
+
+      - name: Resolve and validate Freight
+        id: resolve
+        shell: bash
+        run: |
+          set -euo pipefail
+          RAW_JSON=$(kargo get freight --project "$PROJECT" -o json)
+          ITEMS_JSON=$(echo "$RAW_JSON" | jq 'if type == "object" and has("items") then .items else . end')
+
+          if [ -z "$INPUT_FREIGHT" ]; then
+            FREIGHT_OBJ=$(echo "$ITEMS_JSON" | jq -c '
+              [.[] | select(.status.verifiedIn.dev != null)]
+              | sort_by(.metadata.creationTimestamp)
+              | last // empty
+            ')
+          else
+            FREIGHT_OBJ=$(echo "$ITEMS_JSON" | jq -c --arg q "$INPUT_FREIGHT" '
+              [.[] | select(.metadata.name == $q or .alias == $q)]
+              | first // empty
+            ')
+          fi
+
+          if [ -z "$FREIGHT_OBJ" ]; then
+            echo "::error::Nie znaleziono pasującego Freight dla projektu '$PROJECT'."
+            exit 1
+          fi
+
+          FREIGHT_ID=$(echo "$FREIGHT_OBJ" | jq -r '.metadata.name')
+          FREIGHT_ALIAS=$(echo "$FREIGHT_OBJ" | jq -r '.alias // "brak"')
+          VERIFIED_IN_DEV=$(echo "$FREIGHT_OBJ" | jq -r '.status.verifiedIn.dev != null')
+
+          if [ "$VERIFIED_IN_DEV" != "true" ]; then
+            echo "::error::Freight '$FREIGHT_ID' ($FREIGHT_ALIAS) nie został jeszcze zweryfikowany na etapie dev."
+            exit 1
+          fi
+
+          IMAGES=$(echo "$FREIGHT_OBJ" | jq -r '
+            (.images // []) | map("- `" + .repoURL + ":" + .tag + "@" + .digest + "`") | join("\n")
+          ')
+
+          echo "freight=$FREIGHT_ID" >> "$GITHUB_OUTPUT"
+          echo "alias=$FREIGHT_ALIAS" >> "$GITHUB_OUTPUT"
+
+          {
+            echo "### Promocja na \`staging\`"
+            echo "- **Projekt:** \`$PROJECT\`"
+            echo "- **Freight ID:** \`$FREIGHT_ID\`"
+            echo "- **Alias:** \`$FREIGHT_ALIAS\`"
+            echo "- **Zlecił:** @${GITHUB_ACTOR}"
+            if [ -n "$IMAGES" ]; then
+              echo "- **Obrazy:**"
+              echo "$IMAGES"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Promote Freight to staging
+        shell: bash
+        env:
+          FREIGHT_ID: ${{ steps.resolve.outputs.freight }}
+        run: |
+          set -euo pipefail
+          kargo promote \
+            --project "$PROJECT" \
+            --stage staging \
+            --freight "$FREIGHT_ID" \
+            --wait
+
+      - name: Cleanup Kargo session
+        if: always()
+        shell: bash
+        run: |
+          kargo logout >/dev/null 2>&1 || true
+          rm -rf "${XDG_CONFIG_HOME}"

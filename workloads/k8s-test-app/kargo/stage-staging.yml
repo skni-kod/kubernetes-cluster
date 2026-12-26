@@ -20,8 +20,10 @@ spec:
                     args:
                       - |
                         set -e
-                        curl -fsS http://backend-stable-svc.k8s-test-app-staging.svc.cluster.local/health
-                        curl -fsS http://frontend-stable-svc.k8s-test-app-staging.svc.cluster.local/ >/dev/null
+                        curl -fsSk -H "Host: staging.testapp.k8s.sknikod.com" \
+                          https://traefik.traefik.svc.cluster.local/health
+                        curl -fsSk -H "Host: staging.testapp.k8s.sknikod.com" \
+                          https://traefik.traefik.svc.cluster.local/ >/dev/null
 ---
 apiVersion: kargo.akuity.io/v1alpha1
 kind: Stage
