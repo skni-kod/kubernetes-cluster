@@ -4,9 +4,9 @@ metadata:
   name: traefik
   labels:
     kubernetes.io/metadata.name: traefik
+    role: ingress
 
 ---
-
 apiVersion: v1
 kind: ServiceAccount
 metadata:
@@ -14,7 +14,6 @@ metadata:
   namespace: traefik
 
 ---
-
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
 metadata:
@@ -33,7 +32,7 @@ rules:
     resources: ["ingresses/status"]
     verbs: ["update"]
   - apiGroups: ["traefik.io"]
-    resources: 
+    resources:
       - ingressroutes
       - ingressroutetcps
       - ingressrouteudps
@@ -47,7 +46,6 @@ rules:
     verbs: ["get", "list", "watch"]
 
 ---
-
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding
 metadata:

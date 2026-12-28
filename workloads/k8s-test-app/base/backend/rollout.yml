@@ -10,6 +10,7 @@ spec:
     metadata:
       labels:
         app: backend
+        tier: backend
     spec:
       containers:
         - name: nodejs

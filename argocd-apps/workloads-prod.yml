@@ -34,6 +34,7 @@ spec:
         managedNamespaceMetadata:
           labels:
             ghcr-pull-secret: "true"
+            env: prod
       ignoreDifferences:
         - group: argoproj.io
           kind: Rollout
