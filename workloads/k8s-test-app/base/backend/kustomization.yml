@@ -8,3 +8,4 @@ resources:
   - services.yml
   - traefik-svc.yml
   - ingressroute.yml
+  - external-secret.yml

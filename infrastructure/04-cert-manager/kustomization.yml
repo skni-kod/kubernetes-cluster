@@ -6,6 +6,7 @@ resources:
   - letsencrypt-prod.yml
   - tls-store.yml
   - wildcard-certificate.yml
+  - external-secret.yml
 
 commonAnnotations:
   argocd.argoproj.io/sync-wave: "4"
