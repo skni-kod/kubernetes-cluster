@@ -5,6 +5,7 @@ namespace: kargo
 
 resources:
   - namespace.yml
+  - external-secret.yml
 
 helmCharts:
   - name: kargo

@@ -5,6 +5,7 @@ resources:
   - namespace.yml
   - pgbouncer.yml
   - postgres-cluster.yml
+  - external-secret.yml
 
 commonAnnotations:
   argocd.argoproj.io/sync-wave: "10"

@@ -1,13 +1,37 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
-- ../../base
+  - ../../base
 components:
-- ../../components/strategy-prod-canary
-- ../../components/network-isolation
+  - ../../components/strategy-prod-canary
+  - ../../components/network-isolation
 namespace: k8s-test-app-prod
+
+patches:
+  - target:
+      group: external-secrets.io
+      version: v1beta1
+      kind: SecretStore
+      name: vault-backend
+    patch: |-
+      - op: replace
+        path: /spec/provider/vault/auth/kubernetes/role
+        value: eso-k8s-test-app-prod
+  - target:
+      group: external-secrets.io
+      version: v1beta1
+      kind: ExternalSecret
+      name: backend-db-secret
+    patch: |-
+      - op: replace
+        path: /spec/data/0/remoteRef/key
+        value: k8s-test-app/prod
+      - op: replace
+        path: /spec/data/1/remoteRef/key
+        value: k8s-test-app/prod
+
 images:
-- name: ghcr.io/skni-kod/k8s-test-app-backend
-  digest: sha256:23454fd24af17a7ae7d91e66b74d8a21ffa44949d06d153b108ae699708e742d
-- name: ghcr.io/skni-kod/k8s-test-app-frontend
-  digest: sha256:fea5ee2fad27e84ef038ac4e03f822c53d4671cce62685371a939828ba02c94c
+  - name: ghcr.io/skni-kod/k8s-test-app-backend
+    digest: sha256:23454fd24af17a7ae7d91e66b74d8a21ffa44949d06d153b108ae699708e742d
+  - name: ghcr.io/skni-kod/k8s-test-app-frontend
+    digest: sha256:fea5ee2fad27e84ef038ac4e03f822c53d4671cce62685371a939828ba02c94c

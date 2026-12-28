@@ -31,6 +31,9 @@ spec:
           selfHeal: true
         syncOptions:
           - CreateNamespace=true
+        managedNamespaceMetadata:
+          labels:
+            ghcr-pull-secret: "true"
       ignoreDifferences:
         - group: argoproj.io
           kind: Rollout
