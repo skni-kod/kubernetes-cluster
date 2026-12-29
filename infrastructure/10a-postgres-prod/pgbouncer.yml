@@ -1,11 +1,11 @@
 apiVersion: postgresql.cnpg.io/v1
 kind: Pooler
 metadata:
-  name: my-postgres-pooler
-  namespace: database
+  name: postgres-prod-pooler-rw
+  namespace: postgres-prod
 spec:
   cluster:
-    name: my-postgres
+    name: postgres-prod
   instances: 2
   type: rw
   pgbouncer:

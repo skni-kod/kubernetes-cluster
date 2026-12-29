@@ -25,10 +25,19 @@ patches:
     patch: |-
       - op: replace
         path: /spec/data/0/remoteRef/key
-        value: k8s-test-app/prod
+        value: k8s-test-app/postgres/prod
       - op: replace
         path: /spec/data/1/remoteRef/key
-        value: k8s-test-app/prod
+        value: k8s-test-app/postgres/prod
+  - target:
+      group: argoproj.io
+      version: v1alpha1
+      kind: Rollout
+      name: backend
+    patch: |-
+      - op: replace
+        path: /spec/template/spec/containers/0/env/0/value
+        value: postgres-prod-pooler-rw.postgres-prod.svc.cluster.local
 
 images:
   - name: ghcr.io/skni-kod/k8s-test-app-backend

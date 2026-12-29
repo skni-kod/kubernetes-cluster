@@ -1,25 +1,26 @@
 apiVersion: postgresql.cnpg.io/v1
 kind: Cluster
 metadata:
-  name: my-postgres
-  namespace: database
+  name: postgres-prod
+  namespace: postgres-prod
 spec:
   instances: 2
 
   affinity:
     enablePodAntiAffinity: true
+    podAntiAffinityType: preferred
     topologyKey: kubernetes.io/hostname
 
   bootstrap:
     initdb:
       database: myappdb
-      owner: myappuser
+      owner: app_prod_user
       secret:
         name: pg-app-user
 
   storage:
     storageClass: longhorn-cnpg
-    size: 2Gi
+    size: 5Gi
 
   resources:
     requests:

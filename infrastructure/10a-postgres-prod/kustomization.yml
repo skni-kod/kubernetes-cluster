@@ -1,0 +1,11 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - namespace.yml
+  - external-secret.yml
+  - postgres-cluster.yml
+  - pgbouncer.yml
+
+commonAnnotations:
+  argocd.argoproj.io/sync-wave: "10"

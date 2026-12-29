@@ -1,0 +1,47 @@
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: postgres-nonprod
+  namespace: postgres-nonprod
+spec:
+  instances: 1
+
+  bootstrap:
+    initdb:
+      database: app_dev
+      owner: app_dev_user
+      secret:
+        name: pg-app-dev-user
+      postInitSQL:
+        - CREATE ROLE app_staging_user WITH LOGIN;
+        - CREATE DATABASE app_staging OWNER app_staging_user;
+        - REVOKE ALL ON DATABASE app_staging FROM PUBLIC;
+      postInitApplicationSQL:
+        - REVOKE ALL ON DATABASE app_dev FROM PUBLIC;
+        - REVOKE ALL ON SCHEMA public FROM PUBLIC;
+        - GRANT ALL ON SCHEMA public TO app_dev_user;
+
+  managed:
+    roles:
+      - name: app_dev_user
+        ensure: present
+        login: true
+        passwordSecret:
+          name: pg-app-dev-user
+      - name: app_staging_user
+        ensure: present
+        login: true
+        passwordSecret:
+          name: pg-app-staging-user
+
+  storage:
+    storageClass: longhorn-cnpg
+    size: 2Gi
+
+  resources:
+    requests:
+      memory: "128Mi"
+      cpu: "50m"
+    limits:
+      memory: "512Mi"
+      cpu: "250m"

@@ -31,6 +31,18 @@ patches:
     - op: replace
       path: /spec/routes/1/match
       value: Host(`dev.testapp.k8s.sknikod.com`) && PathPrefix(`/`)
+- target:
+    group: argoproj.io
+    version: v1alpha1
+    kind: Rollout
+    name: backend
+  patch: |-
+    - op: replace
+      path: /spec/template/spec/containers/0/env/0/value
+      value: postgres-nonprod-rw.postgres-nonprod.svc.cluster.local
+    - op: replace
+      path: /spec/template/spec/containers/0/env/2/value
+      value: app_dev
 images:
 - name: ghcr.io/skni-kod/k8s-test-app-backend
   digest: sha256:23454fd24af17a7ae7d91e66b74d8a21ffa44949d06d153b108ae699708e742d

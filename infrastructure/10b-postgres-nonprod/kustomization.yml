@@ -3,9 +3,8 @@ kind: Kustomization
 
 resources:
   - namespace.yml
-  - pgbouncer.yml
-  - postgres-cluster.yml
   - external-secret.yml
+  - postgres-cluster.yml
 
 commonAnnotations:
   argocd.argoproj.io/sync-wave: "10"

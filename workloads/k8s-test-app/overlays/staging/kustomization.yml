@@ -48,10 +48,22 @@ patches:
     patch: |-
       - op: replace
         path: /spec/data/0/remoteRef/key
-        value: k8s-test-app/staging
+        value: k8s-test-app/postgres/staging
       - op: replace
         path: /spec/data/1/remoteRef/key
-        value: k8s-test-app/staging
+        value: k8s-test-app/postgres/staging
+  - target:
+      group: argoproj.io
+      version: v1alpha1
+      kind: Rollout
+      name: backend
+    patch: |-
+      - op: replace
+        path: /spec/template/spec/containers/0/env/0/value
+        value: postgres-nonprod-rw.postgres-nonprod.svc.cluster.local
+      - op: replace
+        path: /spec/template/spec/containers/0/env/2/value
+        value: app_staging
 
 images:
   - name: ghcr.io/skni-kod/k8s-test-app-backend
