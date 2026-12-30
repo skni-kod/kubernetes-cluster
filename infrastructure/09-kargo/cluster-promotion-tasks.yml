@@ -1,0 +1,101 @@
+apiVersion: kargo.akuity.io/v1alpha1
+kind: ClusterPromotionTask
+metadata:
+  name: promote-direct
+spec:
+  vars:
+    - name: gitRepo
+      value: https://github.com/skni-kod/kubernetes-cluster
+    - name: targetBranch
+      value: main
+    - name: frontendRepo
+    - name: backendRepo
+  steps:
+    - uses: git-clone
+      config:
+        repoURL: ${{ vars.gitRepo }}
+        checkout:
+          - branch: ${{ vars.targetBranch }}
+            path: ./src
+    - uses: yaml-update
+      config:
+        path: ./src/workloads/${{ ctx.project }}/envs/${{ ctx.stage }}/values.yaml
+        updates:
+          - key: components.frontend.image.digest
+            value: ${{ imageFrom(vars.frontendRepo).Digest }}
+          - key: components.backend.image.digest
+            value: ${{ imageFrom(vars.backendRepo).Digest }}
+    - uses: git-commit
+      as: commit
+      config:
+        path: ./src
+        message: "chore(${{ ctx.project }}): promote to ${{ ctx.stage }} (${{ imageFrom(vars.backendRepo).Tag }})"
+    - uses: git-push
+      as: push
+      config:
+        path: ./src
+        targetBranch: ${{ vars.targetBranch }}
+    - uses: argocd-update
+      config:
+        apps:
+          - name: ${{ ctx.project }}-${{ ctx.stage }}
+            sources:
+              - repoURL: ${{ vars.gitRepo }}
+                desiredRevision: ${{ outputs.push.commit }}
+---
+apiVersion: kargo.akuity.io/v1alpha1
+kind: ClusterPromotionTask
+metadata:
+  name: promote-pr
+spec:
+  vars:
+    - name: gitRepo
+      value: https://github.com/skni-kod/kubernetes-cluster
+    - name: targetBranch
+      value: main
+    - name: frontendRepo
+    - name: backendRepo
+  steps:
+    - uses: git-clone
+      config:
+        repoURL: ${{ vars.gitRepo }}
+        checkout:
+          - branch: ${{ vars.targetBranch }}
+            path: ./src
+    - uses: yaml-update
+      config:
+        path: ./src/workloads/${{ ctx.project }}/envs/${{ ctx.stage }}/values.yaml
+        updates:
+          - key: components.frontend.image.digest
+            value: ${{ imageFrom(vars.frontendRepo).Digest }}
+          - key: components.backend.image.digest
+            value: ${{ imageFrom(vars.backendRepo).Digest }}
+    - uses: git-commit
+      as: commit
+      config:
+        path: ./src
+        message: "chore(${{ ctx.project }}): promote to ${{ ctx.stage }} (${{ imageFrom(vars.backendRepo).Tag }})"
+    - uses: git-push
+      as: push
+      config:
+        path: ./src
+        generateTargetBranch: true
+    - uses: git-open-pr
+      as: open-pr
+      config:
+        repoURL: ${{ vars.gitRepo }}
+        sourceBranch: ${{ outputs.push.branch }}
+        targetBranch: ${{ vars.targetBranch }}
+        title: "Promote ${{ ctx.project }} (${{ imageFrom(vars.backendRepo).Tag }}) to ${{ ctx.stage }}"
+    - uses: git-wait-for-pr
+      as: wait-pr
+      config:
+        repoURL: ${{ vars.gitRepo }}
+        prNumber: ${{ outputs['open-pr'].prNumber }}
+    - uses: argocd-update
+      config:
+        apps:
+          - name: ${{ ctx.project }}-${{ ctx.stage }}
+            sources:
+              - repoURL: ${{ vars.gitRepo }}
+                desiredRevision: ${{ outputs['wait-pr'].commit }}
